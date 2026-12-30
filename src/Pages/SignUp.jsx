@@ -66,7 +66,7 @@ const SignUp = () => {
       });
 
       console.log("User created successfully:", user);
-      navigate("DashboardLayout");
+      navigate("/DashboardLayout");
 
     } catch (error) {
       console.error("Firebase error code:", error.code);

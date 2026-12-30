@@ -250,7 +250,7 @@ const Disputes = () => {
       {/* Action Buttons */}
       <div className="flex items-center justify-center gap-4 mt-8">
         <button
-          onClick={() => navigate("/dashboard")}
+          onClick={() => navigate("/DashboardLayout/dashboard")}
           className="px-10 py-2.5 border border-gray-300 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors bg-white"
         >
           Cancel

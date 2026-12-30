@@ -1,16 +1,43 @@
-# React + Vite
+# Remit
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A front-end prototype of a money-transfer app for sending money across Africa. It covers the path from landing page to sign-up to a working dashboard interface.
 
-Currently, two official plugins are available:
+![Landing page](docs/landing.png)
+![Reporting a dispute](docs/disputes.png)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## What it does
 
-## React Compiler
+- Landing page explaining how transfers work
+- Sign-up with Firebase Authentication, including clear messages for weak passwords, existing accounts and network errors
+- Dashboard with balance, recipients, and send, receive and convert windows
+- Transaction history page
+- Dispute form with issue categories and drag-and-drop attachments
+- Four-digit PIN setup and code verification screens
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## How it's built
 
-## Expanding the ESLint configuration
+| Part | Tools |
+|---|---|
+| UI | React 19, Tailwind CSS 4 |
+| Routing | React Router 7, with nested dashboard routes |
+| Sign-up | Firebase Authentication |
+| Build | Vite 7 |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## What's real and what's a prototype
+
+Sign-up creates a real Firebase account. Everything else is interface only: balances, recipients and transactions are sample data, login isn't connected to Firebase yet, the dashboard isn't behind a login check, and no money moves.
+
+## Run it locally
+
+```bash
+git clone https://github.com/Waseelah/remit-money-transfer.git
+cd remit-money-transfer
+npm install
+cp .env.example .env   # add your own Firebase web app settings
+npm run dev
+```
+
+## Next steps
+
+- Connect login to Firebase and protect the dashboard routes
+- Store transactions in a database instead of sample data
