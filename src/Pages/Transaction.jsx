@@ -1,53 +1,16 @@
 import React from "react";
 
-import { BiSolidDollarCircle } from "react-icons/bi";
-import { IoWifi } from "react-icons/io5";
 import { FaArrowTrendUp } from "react-icons/fa6";
 import { MdCheckCircle } from "react-icons/md";
 import { IoMdRefresh } from "react-icons/io";
 import { GoXCircle } from "react-icons/go";
-import {Search, Bell, ChevronDown } from "lucide-react";
+import { useTransactions } from "../data/transactions";
 
 
 const Transaction = () => {
 
-    const transactions = [
-        {
-            type: "Funding Received",
-            icon: <BiSolidDollarCircle className="text-green-500" />,
-            date: "Feb 10, 2026",
-            amount: "$300.00",
-            status: "Completed",
-        },
-        {
-            type: "Money Debit",
-            icon: <BiSolidDollarCircle className="text-red-500" />,
-            date: "March 5, 2026",
-            amount: "$300.00",
-            status: "Completed",
-        },
-        {
-            type: "Monthly Subscription",
-            icon: <IoWifi className="text-yellow-500" />,
-            date: "March 2, 2026",
-            amount: "$300.00",
-            status: "Refunded",
-        },
-        {
-            type: "Utility Bills",
-            icon: <FaArrowTrendUp className="text-yellow-500" />,
-            date: "March 6, 2026",
-            amount: "$300.00",
-            status: "Canceled",
-        },
-        {
-            type: "Card Transaction",
-            icon: <FaArrowTrendUp className="text-yellow-500" />,
-            date: "March 8, 2026",
-            amount: "$300.00",
-            status: "Completed",
-        },
-    ];
+    // Live from Firestore (users/{uid}/transactions), newest first.
+    const { transactions, loading, error } = useTransactions();
 
     const getStatusStyle = (status) => {
         const s = status?.trim().toLowerCase();
@@ -107,9 +70,15 @@ const Transaction = () => {
                         <span></span>
                     </div>
 
-                    {transactions.map((tx, index) => (
+                    {loading && <p className="py-4 text-sm text-gray-400">Loading transactions…</p>}
+                    {error && <p className="py-4 text-sm text-red-600">{error}</p>}
+                    {!loading && !error && transactions.length === 0 && (
+                        <p className="py-4 text-sm text-gray-400">No transactions yet.</p>
+                    )}
+
+                    {transactions.map((tx) => (
                         <div
-                            key={index}
+                            key={tx.id}
                             className="grid grid-cols-5 items-center py-4 border-b last:border-none"
                         >
                             <div className="flex items-center gap-3">

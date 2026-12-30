@@ -1,7 +1,38 @@
 import React from 'react'
 import {HiOutlineEye, HiOutlineEyeOff} from "react-icons/hi"
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+    browserLocalPersistence,
+    browserSessionPersistence,
+    setPersistence,
+    signInWithEmailAndPassword,
+} from 'firebase/auth';
+import { auth } from '../firebase/firebase';
+
+function loginErrorMessage(code) {
+    switch (code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+        case 'auth/user-not-found':
+            return 'Email or password is incorrect.';
+        case 'auth/invalid-email':
+            return 'Enter a valid email address.';
+        case 'auth/too-many-requests':
+            return 'Too many attempts. Please wait a moment and try again.';
+        case 'auth/network-request-failed':
+            return 'Network error. Check your connection and try again.';
+        default:
+            return 'Could not log in. Please try again.';
+    }
+}
+
 const Login = () => {
+    const navigate = useNavigate();
+    const location = useLocation();
+    // Send the user back to the page they tried to open, or to the dashboard.
+    const destination = location.state?.from?.pathname || '/DashboardLayout';
+    const [submitting, setSubmitting] = useState(false);
     const [formData, setFormData] = useState({
         email: '',
         password: '',
@@ -18,15 +49,31 @@ const Login = () => {
             [name]: type === 'checkbox' ? checked : value
         }));
     }
-    function handleSubmit(e) {
+    async function handleSubmit(e) {
         e.preventDefault();
         if (!formData.email.trim() || !formData.password.trim()) {
             setMessage("Input your details");
             setLoggedIn(false);
             return;
         }
-        setMessage("Login successful");
-        setLoggedIn(true);
+        setSubmitting(true);
+        setMessage('');
+        try {
+            // "Remember Me" keeps the user signed in after the browser closes.
+            await setPersistence(
+                auth,
+                formData.remember ? browserLocalPersistence : browserSessionPersistence
+            );
+            await signInWithEmailAndPassword(auth, formData.email.trim(), formData.password);
+            setMessage("Login successful");
+            setLoggedIn(true);
+            navigate(destination, { replace: true });
+        } catch (err) {
+            setMessage(loginErrorMessage(err.code));
+            setLoggedIn(false);
+        } finally {
+            setSubmitting(false);
+        }
     }
   return (
     <section className="min-h-screen  px-4 py-6 sm:px-6 lg:px-8 flex items-center justify-center">
@@ -130,10 +177,10 @@ const Login = () => {
               {/* Button */}
               <button
                 type="submit"
-                className="w-full rounded-2xl bg-[#081b3f] px-4 py-2  text-white text-[16px] font-medium shadow-md transition hover:bg-[#0d285c]"
-              ><a href="/Verify">
-                Log In
-                </a>
+                disabled={submitting}
+                className="w-full rounded-2xl bg-[#081b3f] px-4 py-2  text-white text-[16px] font-medium shadow-md transition hover:bg-[#0d285c] disabled:opacity-60"
+              >
+                {submitting ? "Logging in…" : "Log In"}
               </button>
             </form>
           </div>

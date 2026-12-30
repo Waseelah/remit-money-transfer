@@ -1,8 +1,12 @@
 import React from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
+import { signOut } from "firebase/auth";
+import { auth } from "../firebase/firebase";
+import { useAuth } from "../auth/useAuth";
 
 const DashboardLayout = () => {
   const location = useLocation();
+  const { user } = useAuth();
 
   const navItem = (path, label) => (
     <Link
@@ -64,6 +68,19 @@ const DashboardLayout = () => {
               <p>Maryam Yusuf</p>
             </span>
           </div>
+        </div>
+        {/* Signed-in user and log out; ProtectedRoute sends them to /Login afterwards */}
+        <div className="mt-8 border-t pt-4 text-sm">
+          <p className="text-xs text-gray-400 truncate">
+            {user?.displayName || user?.email}
+          </p>
+          <button
+            type="button"
+            onClick={() => signOut(auth)}
+            className="mt-2 text-red-600 hover:underline"
+          >
+            Log out
+          </button>
         </div>
       </aside>
 

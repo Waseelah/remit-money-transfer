@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { BiSolidDollarCircle } from "react-icons/bi";
-import { IoWifi } from "react-icons/io5";
-import { FaArrowTrendUp } from "react-icons/fa6";
 import { MdCheckCircle } from "react-icons/md";
 import { IoMdRefresh } from "react-icons/io";
 import { GoXCircle } from "react-icons/go";
+import { useAuth } from "../auth/useAuth";
+import { addTransaction, useTransactions } from "../data/transactions";
 
 const Dashboard = () => {
   const [balanceVisible, setBalanceVisible] = useState(true);
@@ -22,44 +21,10 @@ const Dashboard = () => {
     narration: "",
   });
 
-  const [transactions, setTransactions] = useState([
-    {
-      id: 1,
-      type: "Funding Received",
-      icon: <BiSolidDollarCircle className="text-green-500" size={20} />,
-      iconBg: "bg-green-100",
-      date: "Feb 10, 2026",
-      amount: "$300.00",
-      status: "Completed",
-    },
-    {
-      id: 2,
-      type: "Money Debit",
-      icon: <BiSolidDollarCircle className="text-red-500" size={20} />,
-      iconBg: "bg-red-100",
-      date: "March 5, 2026",
-      amount: "$300.00",
-      status: "Completed",
-    },
-    {
-      id: 3,
-      type: "Monthly Subscription",
-      icon: <IoWifi className="text-yellow-500" size={20} />,
-      iconBg: "bg-yellow-100",
-      date: "March 2, 2026",
-      amount: "$300.00",
-      status: "Refunded",
-    },
-    {
-      id: 4,
-      type: "Utility Bills",
-      icon: <FaArrowTrendUp className="text-yellow-500" size={20} />,
-      iconBg: "bg-orange-100",
-      date: "March 6, 2026",
-      amount: "$300.00",
-      status: "Canceled",
-    },
-  ]);
+  // Live from Firestore (users/{uid}/transactions), newest five.
+  const { user } = useAuth();
+  const { transactions, loading: transactionsLoading, error: transactionsError } = useTransactions(5);
+  const [saving, setSaving] = useState(false);
 
   // ✅ FIXED - getStatusStyle function
   const getStatusStyle = (status) => {
@@ -113,29 +78,59 @@ const Dashboard = () => {
     setSendForm({ ...sendForm, [e.target.name]: e.target.value });
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!sendForm.bank || !sendForm.accountNumber || !sendForm.amount) {
       alert("Please fill in all required fields.");
       return;
     }
+    const amount = Number(sendForm.amount);
+    if (!(amount > 0)) {
+      alert("Enter an amount greater than zero.");
+      return;
+    }
 
-    const newTransaction = {
-      id: transactions.length + 1,
-      type: "Money Debit",
-      icon: <BiSolidDollarCircle className="text-red-500" size={20} />,
-      iconBg: "bg-red-100",
-      date: new Date().toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }),
-      amount: `₦${parseFloat(sendForm.amount).toLocaleString()}`,
-      status: "Completed",
-    };
+    setSaving(true);
+    try {
+      await addTransaction(user.uid, {
+        kind: "send",
+        type: "Money Debit",
+        amount,
+        currency: "NGN",
+        bank: sendForm.bank,
+        accountNumber: sendForm.accountNumber,
+        narration: sendForm.narration,
+      });
+      setShowSendModal(false);
+      setSendForm({ bank: "", accountNumber: "", amount: "", narration: "" });
+    } catch {
+      alert("Could not save the transaction. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    setTransactions([newTransaction, ...transactions]);
-    setShowSendModal(false);
-    setSendForm({ bank: "", accountNumber: "", amount: "", narration: "" });
+  const handleConvert = async () => {
+    const amount = Number(convertAmount);
+    if (!(amount > 0)) {
+      alert("Enter an amount greater than zero.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await addTransaction(user.uid, {
+        kind: "convert",
+        type: `Convert ${fromCurrency} to ${toCurrency}`,
+        amount,
+        currency: fromCurrency,
+        toCurrency,
+        rate: conversionRate,
+      });
+      setShowConvertModal(false);
+    } catch {
+      alert("Could not save the conversion. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleCopy = (text, field) => {
@@ -234,6 +229,7 @@ const Dashboard = () => {
 
               <button
                 onClick={handleContinue}
+                disabled={saving}
                 className="w-full bg-[#0E1C3F] hover:bg-blue-800 text-white py-3 rounded-xl text-sm font-semibold transition-colors mt-2"
               >
                 Continue
@@ -423,21 +419,8 @@ const Dashboard = () => {
             </div>
 
             <button
-              onClick={() => {
-                const newTransaction = {
-                  id: transactions.length + 1,
-                  type: `Convert ${fromCurrency} to ${toCurrency}`,
-                  icon: <IoWifi className="text-purple-500" size={20} />,
-                  iconBg: "bg-purple-100",
-                  date: new Date().toLocaleDateString("en-US", {
-                    month: "long", day: "numeric", year: "numeric",
-                  }),
-                  amount: `₦${parseFloat(convertAmount).toLocaleString()}`,
-                  status: "Completed",
-                };
-                setTransactions([newTransaction, ...transactions]);
-                setShowConvertModal(false);
-              }}
+              onClick={handleConvert}
+              disabled={saving}
               className="w-full bg-[#0E1C3F] hover:bg-blue-800 text-white py-3 rounded-xl text-sm font-semibold transition-colors"
             >
               Continue
@@ -603,6 +586,11 @@ const Dashboard = () => {
 
             {/* ✅ FIXED - Transactions List using getStatusStyle and getStatusIcon */}
             <div className="flex flex-col divide-y divide-gray-50">
+              {transactionsLoading && <p className="py-3 text-sm text-gray-400">Loading transactions…</p>}
+              {transactionsError && <p className="py-3 text-sm text-red-600">{transactionsError}</p>}
+              {!transactionsLoading && !transactionsError && transactions.length === 0 && (
+                <p className="py-3 text-sm text-gray-400">No transactions yet. Send or convert money to see it here.</p>
+              )}
               {transactions.map((tx) => (
                 <div
                   key={tx.id}

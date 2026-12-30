@@ -12,6 +12,7 @@ import Disputes from "./Pages/Disputes";
 import Login from "./Pages/Login";
 import Transaction from "./Pages/Transaction";
 import Verify from "./components/Verify";
+import ProtectedRoute from "./auth/ProtectedRoute";
 
 const App = () => {
   return (
@@ -21,19 +22,26 @@ const App = () => {
         <Route path="/SignUp" element={<SignUp />} />
 
         {/* Dashboard with nested routes */}
-        <Route path="/DashboardLayout" element={<DashboardLayout />}>
+        {/* Signed-in users only: ProtectedRoute sends everyone else to /Login */}
+        <Route
+          path="/DashboardLayout"
+          element={
+            <ProtectedRoute>
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Dashboard />} /> {/* Default page */}
-         { <Route path="disputes" element={<Disputes />}/>}
-          <Route path="dashboard" element={<Dashboard />}/>
-          <Route path="transaction" element={<Transaction />}/>
-            <Route path="profile" element={<Profile/>}/>
-            <Route path="PinSetup" element={<PinSetup />} />
-           <Route path="transaction" element={<Transaction />}/>
+          <Route path="disputes" element={<Disputes />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="transaction" element={<Transaction />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="PinSetup" element={<PinSetup />} />
         </Route>
-        <Route path="/PinSetup" element={<PinSetup />} />
-          <Route path="/Login" element={<Login/>} />
-            <Route path="/LandingPage" element={<LandingPage/>} />
-            <Route path="/Verify" element={<Verify/>}/>
+        <Route path="/PinSetup" element={<ProtectedRoute><PinSetup /></ProtectedRoute>} />
+        <Route path="/Login" element={<Login />} />
+        <Route path="/LandingPage" element={<LandingPage />} />
+        <Route path="/Verify" element={<Verify />} />
 
       </Routes>
     </div>
